@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#8FB28A">
+<title>Plant Buddy</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='45' r='30' fill='%23EFA8A2'/%3E%3Ccircle cx='50' cy='45' r='16' fill='%23FBEFD6'/%3E%3Crect x='30' y='70' width='40' height='26' rx='4' fill='%23D98C6A'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700&display=swap">
+<style>
+/* VOICE: tierno y cercano, como una mascota que habla; nada de panel técnico.
+   IDEA: un Tamagotchi de maceta: la flor es la pantalla principal y todo gira alrededor de ella.
+   PICTURE: la flor animada en su maceta de terracota, grande arriba, cambia de cara según los sensores.
+   COLOUR and TYPE: crema de fondo, verde salvia dominante, terracota y rosado de acento, amarillo suave para avisos; Fredoka + Nunito.
+   LAYOUT: una columna de celular, tarjetas redondeadas, barra inferior con cuatro secciones. */
+:root{color-scheme:light dark;
+--bg:light-dark(#FBF5E9,#16201A);--card:light-dark(#FFFDF8,#203026);--ink:light-dark(#2F3A2E,#EEF2E6);--soft:light-dark(#6E7A69,#A9B8A2);
+--line:light-dark(#EADFCB,#2F4234);--sage:#8FB28A;--sage-d:light-dark(#5E8A5C,#A7CDA2);--sage-l:light-dark(#E4EFDF,#2A4030);
+--butter:#F2D77E;--butter-l:light-dark(#FBF0CC,#43391D);--terra:#D98C6A;--terra-l:light-dark(#F7DFD3,#45291E);--rose:#EFA8A2;--rose-l:light-dark(#FBE3E0,#46282A);
+--shadow:light-dark(0 6px 18px rgba(120,100,60,.10),0 6px 18px rgba(0,0,0,.35))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fredoka,Nunito,sans-serif;font-weight:600;margin:0;line-height:1.1;text-wrap:balance}
+h1{font-size:30px}h2{font-size:21px}h3{font-size:17px}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid var(--sage-d);outline-offset:2px;border-radius:12px}
+.app{max-width:480px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 16px calc(96px + env(safe-area-inset-bottom))}
+.card{background:var(--card);border-radius:24px;box-shadow:var(--shadow);padding:18px;margin-top:14px}
+.muted{color:var(--soft)}.small{font-size:14px}.tiny{font-size:13px}
+.row{display:flex;align-items:center;gap:10px}.between{justify-content:space-between}.wrap{flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:99px;font-size:13px;font-weight:700;white-space:nowrap}
+.pill i{width:8px;height:8px;border-radius:50%;background:currentColor}
+.on{background:var(--sage-l);color:var(--sage-d)}.off{background:var(--rose-l);color:#B5544B}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding-top:6px}
+.hero{position:relative;background:linear-gradient(180deg,var(--sage-l),transparent);border-radius:32px;margin-top:12px;padding:8px 0 4px;text-align:center;overflow:hidden}
+#buddy{width:min(62vw,250px);height:auto;display:block;margin:0 auto}
+.bubble{position:relative;display:inline-block;background:var(--card);border-radius:20px;padding:10px 16px;font-weight:700;box-shadow:var(--shadow);margin:0 16px 12px;max-width:90%}
+.bubble:after{content:"";position:absolute;left:50%;top:-8px;margin-left:-8px;border:8px solid transparent;border-top:0;border-bottom-color:var(--card)}
+.meter{height:12px;border-radius:99px;background:var(--line);overflow:hidden}.meter b{display:block;height:100%;border-radius:99px;transition:width .6s}
+.big{font-family:Fredoka,sans-serif;font-size:34px;font-weight:600;line-height:1}
+.sensors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+.sensor{background:var(--card);border-radius:20px;padding:12px;box-shadow:var(--shadow)}
+.sensor .v{font-family:Fredoka,sans-serif;font-size:24px;font-weight:600;white-space:nowrap}
+.tag{font-size:12px;font-weight:700;border-radius:99px;padding:2px 8px;display:inline-block;margin-top:4px}
+.ok{background:var(--sage-l);color:var(--sage-d)}.lo{background:var(--butter-l);color:#9A7414}.hi{background:var(--terra-l);color:#B05A36}
+.range{position:relative;height:8px;border-radius:99px;background:var(--line);margin-top:8px}
+.range .band{position:absolute;top:0;bottom:0;background:var(--sage);opacity:.55;border-radius:99px}
+.range .dot{position:absolute;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:var(--ink);border:2px solid var(--card);transition:left .6s}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{min-height:40px;padding:8px 14px;border-radius:99px;background:var(--line);font-weight:700;font-size:15px}
+.chip[aria-pressed=true]{background:var(--sage-d);color:var(--card)}
+.btn{min-height:52px;width:100%;border-radius:18px;font-family:Fredoka,sans-serif;font-size:19px;font-weight:600;background:var(--sage-d);color:var(--card);display:flex;align-items:center;justify-content:center;gap:10px}
+.btn:disabled{opacity:.45;cursor:not-allowed}.btn.stop{background:var(--terra)}.btn.ghost{background:var(--line);color:var(--ink);font-size:16px;min-height:46px}
+.btn.sm{min-height:44px;font-size:16px;width:auto;padding:0 18px}
+.prog{height:10px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:10px}.prog b{display:block;height:100%;background:#7DB7D9;transition:width 1s linear}
+.switch{position:relative;width:52px;height:30px;flex:none}.switch input{position:absolute;inset:0;opacity:0;cursor:pointer;margin:0}
+.switch span{position:absolute;inset:0;border-radius:99px;background:var(--line);transition:.2s;pointer-events:none}
+.switch span:after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.2);transition:.2s}
+.switch input:checked+span{background:var(--sage-d)}.switch input:checked+span:after{transform:translateX(22px)}
+.switch input:focus-visible+span{outline:3px solid var(--sage-d);outline-offset:2px}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);box-shadow:0 -4px 18px rgba(0,0,0,.08);padding:6px 8px calc(6px + env(safe-area-inset-bottom));z-index:20}
+nav.tabs div{max-width:480px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
+nav.tabs a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;min-height:54px;color:var(--soft);text-decoration:none;font-size:13px;font-weight:700;border-radius:16px}
+nav.tabs a svg{width:24px;height:24px}nav.tabs a[aria-current=page]{color:var(--sage-d);background:var(--sage-l)}
+.list{list-style:none;margin:0;padding:0}.list li{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}.list li:last-child{border:0}
+.av{width:52px;height:52px;border-radius:18px;background:var(--sage-l);flex:none;display:grid;place-items:center}
+.av svg{width:44px;height:44px}
+input[type=text],input[type=search],input[type=number],input[type=url],select{width:100%;min-height:48px;border-radius:14px;border:2px solid var(--line);background:var(--bg);padding:10px 14px;font-size:16px}
+label.f{display:block;font-weight:700;font-size:14px;margin:12px 0 6px}
+input[type=range]{width:100%;accent-color:var(--sage-d);min-height:32px}
+.fig{position:relative;height:150px;margin-top:8px}.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.sheet{position:fixed;inset:0;background:rgba(30,40,30,.45);z-index:40;display:flex;align-items:flex-end;justify-content:center}
+.sheet>div{background:var(--bg);width:100%;max-width:480px;max-height:92vh;overflow:auto;border-radius:28px 28px 0 0;padding:20px 18px calc(24px + env(safe-area-inset-bottom))}
+.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:16px;font-weight:700;z-index:50;max-width:92vw;box-shadow:var(--shadow)}
+.log li{font-size:14px;padding:9px 0;align-items:flex-start}.log time{font-variant-numeric:tabular-nums;color:var(--soft);white-space:nowrap;min-width:64px}
+.note{font-size:13px;color:var(--soft);margin-top:10px}
+.rain{position:absolute;inset:0;pointer-events:none}.rain i{position:absolute;top:-20px;width:8px;height:12px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:#7DB7D9;opacity:.85}
+.pic{width:100%;max-height:220px;object-fit:cover;border-radius:18px;margin-top:10px}
+@media (prefers-reduced-motion:no-preference){
+ .sway{animation:sway 3.2s ease-in-out infinite;transform-origin:100px 230px}
+ .shiver{animation:shiver .18s linear infinite}
+ .bob{animation:bob 1.6s ease-in-out infinite}
+ .rain i{animation:fall 1.1s linear infinite}
+ .fx-anim{animation:fade 1.6s ease-in-out infinite}
+ @keyframes sway{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg)}}
+ @keyframes shiver{0%{transform:translateX(-1.5px)}50%{transform:translateX(1.5px)}100%{transform:translateX(-1.5px)}}
+ @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+ @keyframes fall{to{transform:translateY(300px)}}
+ @keyframes fade{0%,100%{opacity:.25}50%{opacity:1}}
+}
+#plantG,#headG,.leafL,.leafR{transition:transform .8s ease}
+@media(max-width:360px){.sensors{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="app" id="app"><p class="muted" style="padding-top:40px">Conectando con Plant Buddy…</p></div>
+<nav class="tabs" aria-label="Secciones"><div>
+ <a href="#inicio" data-v="inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Inicio</a>
+ <a href="#plantas" data-v="plantas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21v-9M12 12c0-4 3-7 8-7 0 5-3 7-8 7zM12 14c0-3-2-6-7-6 0 4 2 6 7 6zM7 21h10"/></svg>Mis plantas</a>
+ <a href="#historial" data-v="historial"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18M7 15l4-4 3 3 5-6"/></svg>Historial</a>
+ <a href="#ajustes" data-v="ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Ajustes</a>
+</div></nav>
+<div id="layer"></div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+{
+/* ========= Catálogo de especies (datos de ejemplo; en la versión final vienen de la API Perenual) ========= */
+const SPECIES=[
+ {id:'potus',common:'Potus',sci:'Epipremnum aureum',soil:[35,65],temp:[18,29],air:[40,70],water:'Cada 7 a 10 días',light:'Luz indirecta, tolera sombra'},
+ {id:'monstera',common:'Costilla de Adán',sci:'Monstera deliciosa',soil:[40,70],temp:[18,30],air:[50,80],water:'Cada 7 días',light:'Luz indirecta brillante'},
+ {id:'sansevieria',common:'Lengua de suegra',sci:'Dracaena trifasciata',soil:[15,40],temp:[15,32],air:[30,60],water:'Cada 14 a 21 días',light:'Cualquier luz'},
+ {id:'albahaca',common:'Albahaca',sci:'Ocimum basilicum',soil:[50,80],temp:[18,30],air:[40,70],water:'Cada 2 o 3 días',light:'Sol directo 6 h'},
+ {id:'menta',common:'Menta',sci:'Mentha spicata',soil:[55,85],temp:[15,27],air:[40,70],water:'Cada 2 días',light:'Sol parcial'},
+ {id:'cactus',common:'Cactus',sci:'Cactaceae',soil:[5,25],temp:[15,35],air:[20,50],water:'Cada 15 a 30 días',light:'Sol directo'},
+ {id:'aloe',common:'Aloe vera',sci:'Aloe barbadensis',soil:[10,35],temp:[15,32],air:[30,50],water:'Cada 14 días',light:'Sol directo o luz brillante'},
+ {id:'helecho',common:'Helecho de Boston',sci:'Nephrolepis exaltata',soil:[55,80],temp:[16,26],air:[60,90],water:'Cada 3 días',light:'Luz indirecta'},
+ {id:'cinta',common:'Cinta',sci:'Chlorophytum comosum',soil:[35,65],temp:[13,27],air:[40,70],water:'Cada 5 a 7 días',light:'Luz indirecta brillante'},
+ {id:'lavanda',common:'Lavanda',sci:'Lavandula angustifolia',soil:[20,45],temp:[12,30],air:[30,55],water:'Cada 7 días',light:'Sol directo'},
+ {id:'violeta',common:'Violeta africana',sci:'Saintpaulia ionantha',soil:[45,70],temp:[18,26],air:[50,70],water:'Cada 4 a 6 días',light:'Luz indirecta brillante'},
+ {id:'ficus',common:'Ficus lira',sci:'Ficus lyrata',soil:[35,60],temp:[16,28],air:[40,65],water:'Cada 7 a 10 días',light:'Luz brillante'}];
+const sp=id=>SPECIES.find(s=>s.id===id)||SPECIES[0];
+
+/* ========= Estados de ánimo del personaje ========= */
+const MOODS={
+ genial:{label:'¡Radiante!',petal:'#EFA8A2',droop:0,anim:'bob',msgs:['Hoy me siento increíble','Todo está perfecto, gracias por cuidarme','¡Estoy en mi mejor momento!']},
+ feliz:{label:'Feliz',petal:'#EFA8A2',droop:0,anim:'sway',msgs:['Me siento bien, todo en orden','Qué lindo día para crecer','Estoy contenta y tranquila']},
+ sed:{label:'Con sed',petal:'#D9B2A4',droop:16,anim:'',msgs:['¡Tengo sed! ¿Me regás un poquito?','La tierra está muy seca…','Necesito agua, me estoy marchitando']},
+ ahogada:{label:'Demasiada agua',petal:'#C9B7D9',droop:6,anim:'',msgs:['Uy, tengo demasiada agua','Mis raíces necesitan respirar, no me riegues por ahora','Me siento empapada']},
+ calor:{label:'Acalorada',petal:'#F0A27E',droop:10,anim:'',msgs:['Hace demasiado calor','¡Uf! Necesito un lugar más fresco','Me estoy cocinando acá']},
+ frio:{label:'Con frío',petal:'#B9C9E2',droop:4,anim:'shiver',msgs:['Brrr… tengo frío','¿Me llevás a un lugar más cálido?','Hace demasiado frío para mí']},
+ incomoda:{label:'Incómoda',petal:'#E3C59A',droop:5,anim:'',msgs:['El aire no me sienta bien','Estoy un poco incómoda con la humedad del aire','Algo en el ambiente no me convence']},
+ offline:{label:'Sin conexión',petal:'#C9C6BD',droop:8,anim:'',msgs:['No puedo hablar con mi maceta… ¿está enchufada y con WiFi?','Perdí la conexión, esperando al dispositivo']},
+ sensor:{label:'Revisar sensor',petal:'#E3C59A',droop:4,anim:'',msgs:['No siento la tierra: revisá el sensor de humedad']},
+ regada:{label:'Recién regada',petal:'#F2B8C6',droop:0,anim:'bob',msgs:['¡Gracias por regarme!','Ahhh, qué rica el agua','Ya me estoy recuperando']}};
+
+function face(m){
+ const I='var(--ink)';
+ const eyes={
+  open:`<circle cx="-10" cy="-4" r="3.6" fill="${I}"/><circle cx="10" cy="-4" r="3.6" fill="${I}"/><circle cx="-9" cy="-5.5" r="1.2" fill="#fff"/><circle cx="11" cy="-5.5" r="1.2" fill="#fff"/>`,
+  happy:`<path d="M-14 -3 Q-10 -9 -6 -3 M6 -3 Q10 -9 14 -3" stroke="${I}" stroke-width="2.6" fill="none" stroke-linecap="round"/>`,
+  tired:`<path d="M-14 -3 H-6 M6 -3 H14" stroke="${I}" stroke-width="2.6" stroke-linecap="round"/><path d="M-15 -10 L-6 -8 M15 -10 L6 -8" stroke="${I}" stroke-width="2" stroke-linecap="round"/>`,
+  worried:`<circle cx="-10" cy="-3" r="4" fill="${I}"/><circle cx="10" cy="-3" r="4" fill="${I}"/><path d="M-15 -12 L-6 -10 M15 -12 L6 -10" stroke="${I}" stroke-width="2" stroke-linecap="round" transform="scale(1,-1) translate(0,22)"/>`,
+  squeeze:`<path d="M-14 -7 L-7 -3 L-14 1 M14 -7 L7 -3 L14 1" stroke="${I}" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,
+  side:`<circle cx="-7" cy="-4" r="3.4" fill="${I}"/><circle cx="13" cy="-4" r="3.4" fill="${I}"/><path d="M-14 -11 H-5 M5 -11 H14" stroke="${I}" stroke-width="2" stroke-linecap="round"/>`};
+ const mouth={
+  smile:`<path d="M-9 8 Q0 17 9 8" stroke="${I}" stroke-width="2.6" fill="none" stroke-linecap="round"/>`,
+  grin:`<path d="M-10 7 Q0 21 10 7 Z" fill="${I}"/><path d="M-5 13 Q0 17 5 13" fill="#EF8F8A"/>`,
+  sad:`<path d="M-8 14 Q0 7 8 14" stroke="${I}" stroke-width="2.6" fill="none" stroke-linecap="round"/>`,
+  wavy:`<path d="M-9 11 q3 -4 6 0 t6 0 t6 0" stroke="${I}" stroke-width="2.4" fill="none" stroke-linecap="round"/>`,
+  pant:`<ellipse cx="0" cy="11" rx="5" ry="6" fill="${I}"/><ellipse cx="0" cy="14" rx="3" ry="2.4" fill="#EF8F8A"/>`,
+  chatter:`<path d="M-9 10 l3 -3 l3 3 l3 -3 l3 3 l3 -3" stroke="${I}" stroke-width="2.2" fill="none" stroke-linejoin="round" stroke-linecap="round"/>`,
+  flat:`<path d="M-7 11 H7" stroke="${I}" stroke-width="2.6" stroke-linecap="round"/>`};
+ const map={genial:['happy','grin'],feliz:['open','smile'],sed:['tired','sad'],ahogada:['worried','wavy'],calor:['tired','pant'],frio:['squeeze','chatter'],incomoda:['side','flat'],offline:['tired','flat'],sensor:['side','wavy'],regada:['happy','grin']};
+ const [e,mo]=map[m]||map.feliz;
+ return eyes[e]+mouth[mo]+'<circle cx="-17" cy="7" r="4" fill="#F4A9A8" opacity=".6"/><circle cx="17" cy="7" r="4" fill="#F4A9A8" opacity=".6"/>';
+}
+function fx(m){
+ if(m==='calor')return '<g class="fx-anim"><path d="M138 70 q5 9 0 12 q-5 -3 0 -12z" fill="#7DB7D9"/><path d="M150 92 q4 7 0 10 q-4 -3 0 -10z" fill="#7DB7D9"/><circle cx="40" cy="40" r="10" fill="#F5D46A"/><g stroke="#F5D46A" stroke-width="3" stroke-linecap="round"><path d="M40 20v-6M40 66v-6M20 40h-6M66 40h-6M26 26l-4-4M54 54l4 4M26 54l-4 4M54 26l4-4"/></g></g>';
+ if(m==='frio')return '<g class="fx-anim" stroke="#9DB9DD" stroke-width="2.4" stroke-linecap="round"><path d="M34 40h16M42 32v16M36 34l12 12M48 34l-12 12"/><path d="M158 60h12M164 54v12M160 56l8 8M168 56l-8 8"/><path d="M150 128h10M155 123v10"/></g>';
+ if(m==='ahogada')return '<g class="fx-anim" fill="#7DB7D9"><path d="M40 70 q6 10 0 14 q-6 -4 0 -14z"/><path d="M160 60 q6 10 0 14 q-6 -4 0 -14z"/><path d="M52 120 q5 8 0 11 q-5 -3 0 -11z"/><path d="M150 112 q5 8 0 11 q-5 -3 0 -11z"/></g>';
+ if(m==='genial'||m==='regada')return '<g class="fx-anim" fill="#F5D46A"><path d="M40 50l3 8 8 3-8 3-3 8-3-8-8-3 8-3z"/><path d="M160 40l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/><path d="M156 112l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/></g>';
+ if(m==='sed')return '<g class="fx-anim" fill="none" stroke="#C9A27E" stroke-width="2" stroke-linecap="round"><path d="M42 186 q6 -6 12 0M146 186 q6 -6 12 0"/></g>';
+ return '';
+}
+function buddySVG(m,id='buddy',small=false){
+ const M=MOODS[m]||MOODS.feliz;let petals='';
+ for(let i=0;i<8;i++)petals+=`<ellipse cx="0" cy="-36" rx="15" ry="22" fill="${M.petal}" transform="rotate(${i*45})"/>`;
+ return `<svg id="${id}" viewBox="0 0 200 240" role="img" aria-label="Personaje: ${M.label}">
+ <g class="${small?'':M.anim==='shiver'?'shiver':M.anim==='bob'?'bob':M.anim==='sway'?'sway':''}">
+  <ellipse cx="100" cy="233" rx="58" ry="6" fill="#000" opacity=".08"/>
+  <g id="plantG" style="transform-origin:100px 180px;transform:rotate(${M.droop}deg)">
+   <path d="M100 182 C99 160 101 140 100 116" stroke="#6FA06A" stroke-width="7" fill="none" stroke-linecap="round"/>
+   <path class="leafL" style="transform-origin:100px 160px;transform:rotate(${M.droop*1.4}deg)" d="M100 160 C82 140 60 146 54 156 C66 170 88 170 100 160z" fill="#8FB28A"/>
+   <path class="leafR" style="transform-origin:100px 150px;transform:rotate(${-M.droop*0.6}deg)" d="M100 150 C118 130 140 134 148 144 C136 160 112 160 100 150z" fill="#7FA87A"/>
+   <g id="headG" transform="translate(100 84)">${petals}<circle r="31" fill="#FBEFD6"/><circle r="31" fill="none" stroke="#F2D77E" stroke-width="3"/>${face(m)}</g>
+  </g>
+  <path d="M58 182 H142 L134 232 H66 Z" fill="#D98C6A"/><rect x="52" y="176" width="96" height="16" rx="7" fill="#C97A58"/>
+  <path d="M74 206 q6 5 12 0" stroke="#B5664A" stroke-width="2" fill="none" stroke-linecap="round"/>
+  ${small?'':fx(m)}
+ </g></svg>`;
+}
+
+
+/* ========= Firebase (igual que en la clase 13: compat desde gstatic) ========= */
+const firebaseConfig = {
+  apiKey: "AIzaSyC-JmdDo4NZHR0bz-SCQw7uD8JUHZRDYvM",
+  authDomain: "plant-buddy-47450.firebaseapp.com",
+  databaseURL: "https://plant-buddy-47450-default-rtdb.firebaseio.com",
+  projectId: "plant-buddy-47450",
+  storageBucket: "plant-buddy-47450.firebasestorage.app",
+  messagingSenderId: "242432942860",
+  appId: "1:242432942860:web:f6860e8508c1fd2e4edf29"
+};
+const RAIZ = 'plantbuddy';
+let db = null;
+const S = { estado:null, hist:[], eventos:[], ultimo:null, config:{}, plantas:{}, activa:null, offset:0, fb:false, demo:null, pendiente:0 };
+
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const now=()=>Date.now()+S.offset;
+const hhmm=t=>new Date(t).toLocaleTimeString('es-UY',{hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+const fecha=t=>new Date(t).toLocaleString('es-UY',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+const ago=t=>{const s=Math.round((now()-t)/1000);if(s<60)return 'hace '+Math.max(0,s)+' s';const m=Math.round(s/60);if(m<60)return 'hace '+m+' min';const h=Math.round(m/60);return h<24?'hace '+h+' h':'hace '+Math.round(h/24)+' días'};
+const ref=p=>db.ref(RAIZ+'/'+p);
+function toast(t){const d=document.createElement('div');d.className='toast';d.setAttribute('role','status');d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2800)}
+
+/* ========= Planta activa y rangos ========= */
+function plantaActiva(){const p=S.plantas[S.activa]||Object.values(S.plantas)[0];return p||{name:'Mi planta',sp:'potus',device:'PB-ESP32-01',r:{soil:sp('potus').soil,temp:sp('potus').temp}}}
+function rangos(){const p=plantaActiva();return {soil:p.r?.soil||[35,65],temp:p.r?.temp||[18,29]}}
+const online=()=>S.estado&&S.estado.ts&&now()-S.estado.ts<20000;
+function lectura(){
+  if(S.demo&&Date.now()<S.demo.until)return {...S.estado,humedad:S.demo.soil??S.estado?.humedad,temperatura:S.demo.temp??S.estado?.temperatura,demo:true};
+  return S.estado||{};
+}
+function metricScore(v,[lo,hi]){if(v==null||isNaN(v))return 60;if(v>=lo&&v<=hi)return 100;const d=v<lo?lo-v:v-hi;return clamp(100-d/Math.max(5,hi-lo)*160,0,100)}
+function score(x){const r=rangos();return Math.round(metricScore(x.humedad,r.soil)*.6+metricScore(x.temperatura,r.temp)*.4)}
+function status(v,[lo,hi]){return v==null||isNaN(v)?'lo':v<lo?'lo':v>hi?'hi':'ok'}
+function moodOf(){
+  const x=lectura(),r=rangos();
+  if(!x.demo&&!online())return 'offline';
+  if(!x.demo&&x.humedadCruda!=null&&x.humedadCruda<100)return 'sensor';
+  if(!x.demo&&(x.bomba||(S.ultimo&&now()-S.ultimo.ts<20000&&x.humedad>=r.soil[0])))return 'regada';
+  if(x.humedad<r.soil[0])return 'sed';
+  if(x.humedad>r.soil[1]+5)return 'ahogada';
+  if(x.temperatura>r.temp[1])return 'calor';
+  if(x.temperatura<r.temp[0])return 'frio';
+  return score(x)>=96?'genial':'feliz';
+}
+let lastMood=null,msg='';
+function moodMsg(m){if(m!==lastMood){lastMood=m;const a=MOODS[m].msgs;msg=a[Math.floor(Math.random()*a.length)]}return msg}
+
+/* ========= Acciones (la app escribe, el ESP32 escucha) ========= */
+function logApp(texto){ if(db) ref('eventos').push({tipo:'app',texto,dispositivo:'app web',ts:firebase.database.ServerValue.TIMESTAMP}); }
+function regar(seg){
+  if(!online()){toast('El dispositivo está desconectado');return}
+  const t=now();
+  ref('control/comando').set({id:t,ts:t,accion:'regar',segundos:seg,origen:'app'});
+  logApp(`Orden de riego enviada desde la app (${seg} s)`);
+  S.pendiente=Date.now();render();
+  setTimeout(()=>{if(S.pendiente&&Date.now()-S.pendiente>7500){S.pendiente=0;toast('El dispositivo no respondió. Revisá su conexión.');render()}},8000);
+}
+function detener(){const t=now();ref('control/comando').set({id:t,ts:t,accion:'detener',origen:'app'});logApp('Orden de detener el riego enviada desde la app')}
+function setConfig(obj,texto){if(!db)return;ref('control/config').update(obj);if(texto)logApp(texto)}
+function syncRangos(){const r=rangos();setConfig({humMin:r.soil[0],humMax:r.soil[1],tempMin:r.temp[0],tempMax:r.temp[1]})}
+
+/* ========= Navegación ========= */
+const app=document.getElementById('app'),layer=document.getElementById('layer');
+let view='inicio';
+function route(){const h=location.hash.slice(1);view=['inicio','plantas','historial','ajustes'].includes(h)?h:'inicio';
+  document.querySelectorAll('nav.tabs a').forEach(a=>a.setAttribute('aria-current',a.dataset.v===view?'page':'false'));render(true);window.scrollTo(0,0)}
+window.addEventListener('hashchange',route);
+let rq=0;function render(force){if(rq&&!force)return;rq=requestAnimationFrame(()=>{rq=0;({inicio:renderHome,plantas:renderPlants,historial:renderHist,ajustes:renderSettings})[view]()})}
+
+/* ========= Inicio ========= */
+function sensorCard(key,label,unit,v,range,max){
+  const st=status(v,range),txt={ok:'Ideal',lo:'Bajo',hi:'Alto'}[st],ok=v!=null&&!isNaN(v);
+  return `<div class="sensor"><div class="tiny muted">${label}</div><div class="v">${ok?v.toFixed(key==='temp'?1:0)+unit:'--'}</div>
+  <span class="tag ${st}">${ok?txt:'Sin dato'}</span>
+  <div class="range" aria-hidden="true"><div class="band" style="left:${range[0]/max*100}%;width:${(range[1]-range[0])/max*100}%"></div>${ok?`<div class="dot" style="left:${clamp(v/max*100,0,100)}%"></div>`:''}</div>
+  <div class="tiny muted" style="margin-top:6px">Ideal ${range[0]}–${range[1]}${unit}</div></div>`}
+let homeKey='';
+function renderHome(){
+  const p=plantaActiva(),S2=sp(p.sp),x=lectura(),r=rangos(),m=moodOf(),on=online(),sc=score(x);
+  const hot=x.humedad>r.soil[1]+5, maxS=S.config.maxSegundos||30, dur=Math.min(S.dur||10,maxS);
+  const ult=S.ultimo;
+  const key=m+'|'+(x.bomba?1:0);
+  const hero=(key!==homeKey||!document.getElementById('buddy'))?buddySVG(m):document.getElementById('heroSvg')?.innerHTML;
+  homeKey=key;
+  app.innerHTML=`
+  <header class="top"><div><h1>${esc(p.name)}</h1><div class="muted small">${esc(S2.common)} · <i>${esc(S2.sci)}</i></div></div>
+  <span class="pill ${on?'on':'off'}"><i></i>${on?'Conectado':(S.fb?'Sin conexión':'Conectando…')}</span></header>
+  <section class="hero" aria-live="polite"><div class="rain">${x.bomba?Array.from({length:14},(_,i)=>`<i style="left:${18+((i*37)%64)}%;animation-delay:${(i*0.13).toFixed(2)}s"></i>`).join(''):''}</div>
+  <div id="heroSvg">${hero}</div><div class="bubble">${esc(moodMsg(m))}</div></section>
+  ${x.demo?'<p class="note" style="text-align:center">Modo demostración activo (valores de prueba por 30 s)</p>':''}
+  <div class="card"><div class="row between"><h3>Bienestar</h3><span class="big">${on||x.demo?sc:'--'}<span style="font-size:18px">%</span></span></div>
+  <div class="meter" style="margin-top:10px"><b style="width:${on||x.demo?sc:0}%;background:${sc>=80?'var(--sage)':sc>=50?'var(--butter)':'var(--terra)'}"></b></div>
+  <div class="small muted" style="margin-top:8px">Estado: ${MOODS[m].label}${S.estado?.ts?' · actualizado '+ago(S.estado.ts):''}</div></div>
+  <div class="sensors" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+   ${sensorCard('soil','Humedad de la tierra','%',x.humedad,r.soil,100)}
+   ${sensorCard('temp','Temperatura','°',x.temperatura,r.temp,45)}
+  </div>
+  <div class="card">${x.bomba?`<div class="row between"><h3>Regando…</h3><span class="pill on"><i></i>Bomba encendida</span></div>
+    <div class="small muted" style="margin:8px 0 12px">Quedan ${x.restante??'?'} s · ${esc(x.origen||'')}</div>
+    <button class="btn stop" id="stopBtn">Detener riego</button>`
+   :`<div class="row between"><h3>Regar a distancia</h3><span class="small muted">Duración</span></div>
+    <div class="chips" style="margin:12px 0" role="group" aria-label="Duración del riego">${[3,5,10,20].filter(s=>s<=maxS).map(s=>`<button class="chip" data-dur="${s}" aria-pressed="${dur===s}">${s} s</button>`).join('')}</div>
+    ${hot?'<div class="small" style="background:var(--terra-l);padding:10px 12px;border-radius:14px;margin-bottom:10px">La tierra ya está muy húmeda. Regar ahora puede dañar las raíces.</div>':''}
+    <button class="btn" id="waterBtn" ${on&&!S.pendiente?'':'disabled'}><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2s7 7.6 7 12.5A7 7 0 0 1 5 14.5C5 9.6 12 2 12 2z"/></svg>${S.pendiente?'Enviando orden…':hot?'Regar igual':'Regar ahora'}</button>
+    <div class="tiny muted" style="margin-top:8px">Seguridad: la bomba se apaga sola a los ${maxS} s, aunque se corte internet.</div>`}</div>
+  <div class="card"><div class="row between"><div><h3>Riego automático</h3><div class="small muted">Riega solo si la tierra baja de ${r.soil[0]}%</div></div>
+  <label class="switch"><input type="checkbox" id="autoSw" ${S.config.autoRiego?'checked':''} aria-label="Riego automático"><span></span></label></div></div>
+  <div class="card"><h3>Cuidados de la especie</h3>
+  <div class="small" style="margin-top:6px"><b>Riego:</b> ${esc(S2.water)}<br><b>Luz:</b> ${esc(S2.light)}</div>
+  <div class="tiny muted" style="margin-top:8px">Último riego: ${ult?ago(ult.ts)+' ('+ult.segundos+' s, '+esc(ult.origen)+')':'todavía no hay registros'} · Dispositivo ${esc(S.estado?.dispositivo||p.device)}</div></div>`;
+  app.querySelectorAll('[data-dur]').forEach(b=>b.onclick=()=>{S.dur=+b.dataset.dur;render(true)});
+  const w=document.getElementById('waterBtn');if(w)w.onclick=()=>regar(dur);
+  const st=document.getElementById('stopBtn');if(st)st.onclick=detener;
+  document.getElementById('autoSw').onchange=e=>setConfig({autoRiego:e.target.checked},`Riego automático ${e.target.checked?'activado':'desactivado'} desde la app`);
+}
+
+/* ========= Mis plantas (se guardan en Firebase) ========= */
+function renderPlants(){
+  const list=Object.entries(S.plantas);
+  app.innerHTML=`<header class="top"><div><h1>Mis plantas</h1><div class="muted small">${list.length} ${list.length===1?'planta registrada':'plantas registradas'}</div></div>
+  <button class="btn sm" id="addBtn">+ Agregar</button></header>
+  <div class="card"><ul class="list">${list.length?list.map(([id,p])=>{const S2=sp(p.sp);return `<li>
+   <div class="av">${buddySVG(id===S.activa?moodOf():'feliz','av'+id,true)}</div>
+   <div style="flex:1"><b>${esc(p.name)}</b> ${id===S.activa?'<span class="pill on" style="margin-left:4px">Activa</span>':''}<div class="small muted">${esc(S2.common)} · ${esc(p.device)}</div>
+   <div class="tiny muted">Tierra ${p.r.soil[0]}–${p.r.soil[1]}% · ${p.r.temp[0]}–${p.r.temp[1]} °C</div></div>
+   <div class="row" style="gap:4px;flex-direction:column">${id!==S.activa?`<button class="chip" data-act="${id}">Activar</button>`:''}<button class="chip" data-edit="${id}">Editar</button></div></li>`}).join(''):'<li class="muted small">Todavía no registraste ninguna planta. Tocá “Agregar”.</li>'}</ul></div>
+  <p class="note">La planta activa es la que está en la maceta conectada: sus rangos ideales se envían al dispositivo para el riego automático. El catálogo de especies y la identificación por foto usan datos de ejemplo (en una versión futura, Perenual y Plant.id).</p>`;
+  document.getElementById('addBtn').onclick=addSheet;
+  app.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>{ref('activa').set(b.dataset.act);S.activa=b.dataset.act;syncRangos();logApp(`Planta activa: ${S.plantas[b.dataset.act].name}`);location.hash='#inicio'});
+  app.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>editSheet(b.dataset.edit));
+}
+function sheet(html){layer.innerHTML=`<div class="sheet" role="dialog" aria-modal="true"><div>${html}</div></div>`;const sh=layer.firstChild;sh.onclick=e=>{if(e.target===sh)closeSheet()};document.addEventListener('keydown',escKey);return sh.firstChild}
+function escKey(e){if(e.key==='Escape')closeSheet()}
+function closeSheet(){layer.innerHTML='';document.removeEventListener('keydown',escKey)}
+function addSheet(){
+  const box=sheet(`<div class="row between"><h2>Nueva planta</h2><button class="chip" id="x">Cerrar</button></div>
+  <div class="chips" style="margin-top:14px"><button class="chip" id="tSearch" aria-pressed="true">Buscar por nombre</button><button class="chip" id="tPhoto" aria-pressed="false">Identificar con foto</button></div><div id="pane"></div>`);
+  box.querySelector('#x').onclick=closeSheet;const pane=box.querySelector('#pane');
+  const tab=a=>{box.querySelector('#tSearch').setAttribute('aria-pressed',a==='s');box.querySelector('#tPhoto').setAttribute('aria-pressed',a==='p')};
+  const showSearch=()=>{tab('s');pane.innerHTML=`<label class="f" for="q">Nombre común o científico</label><input type="search" id="q" placeholder="Ej: potus, Monstera, albahaca" autocomplete="off"><ul class="list" id="res" style="margin-top:6px"></ul>`;
+    const q=pane.querySelector('#q'),res=pane.querySelector('#res');
+    const draw=()=>{const t=q.value.trim().toLowerCase();const r=SPECIES.filter(s=>!t||s.common.toLowerCase().includes(t)||s.sci.toLowerCase().includes(t));
+      res.innerHTML=r.length?r.map(s=>`<li><div style="flex:1"><b>${esc(s.common)}</b><div class="small muted"><i>${esc(s.sci)}</i></div></div><button class="chip" data-sp="${s.id}">Elegir</button></li>`).join(''):'<li class="muted">No encontramos esa especie. Probá con otro nombre.</li>';
+      res.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>formStep(box,sp(b.dataset.sp)))};q.oninput=draw;draw();q.focus()};
+  const showPhoto=()=>{tab('p');pane.innerHTML=`<label class="f" for="ph">Sacá o elegí una foto de la planta</label><input type="file" id="ph" accept="image/*" capture="environment"><div id="phRes"></div><p class="note">Identificación de ejemplo: en una versión futura la foto se envía a Plant.id.</p>`;
+    pane.querySelector('#ph').onchange=e=>{const f=e.target.files[0];if(!f)return;const url=URL.createObjectURL(f),out=pane.querySelector('#phRes');out.innerHTML=`<img class="pic" src="${url}" alt="Foto elegida"><p class="small muted">Identificando…</p>`;
+      setTimeout(()=>{const pick=[0,1,2].map(i=>SPECIES[(f.size+i*7)%SPECIES.length]),conf=[86,9,3];
+        out.innerHTML=`<img class="pic" src="${url}" alt="Foto elegida"><h3 style="margin-top:12px">Posibles coincidencias</h3><ul class="list">${pick.map((s,i)=>`<li><div style="flex:1"><b>${esc(s.common)}</b> <span class="small muted">${conf[i]}%</span><div class="small muted"><i>${esc(s.sci)}</i></div></div><button class="chip" data-sp="${s.id}">Es esta</button></li>`).join('')}</ul>`;
+        out.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>formStep(box,sp(b.dataset.sp)))},1400)}};
+  box.querySelector('#tSearch').onclick=showSearch;box.querySelector('#tPhoto').onclick=showPhoto;showSearch();
+}
+function rangeInputs(r){return [['soil','Humedad de la tierra (%)'],['temp','Temperatura (°C)']].map(([k,l])=>`<label class="f">${l}</label><div class="row"><input type="number" inputmode="numeric" data-r="${k}0" value="${r[k][0]}" aria-label="${l} mínimo"><span class="muted">a</span><input type="number" inputmode="numeric" data-r="${k}1" value="${r[k][1]}" aria-label="${l} máximo"></div>`).join('')}
+function readRanges(box,fb){const r={};for(const k of ['soil','temp']){let a=+box.querySelector(`[data-r="${k}0"]`).value,b=+box.querySelector(`[data-r="${k}1"]`).value;if(!isFinite(a)||!isFinite(b)||a>=b){a=fb[k][0];b=fb[k][1]}r[k]=[a,b]}return r}
+function formStep(box,S2){
+  box.innerHTML=`<div class="row between"><h2>${esc(S2.common)}</h2><button class="chip" id="x">Cerrar</button></div>
+  <p class="small muted" style="margin:4px 0 0"><i>${esc(S2.sci)}</i> · ${esc(S2.water)} · ${esc(S2.light)}</p>
+  <form id="f"><label class="f" for="nm">Nombre personalizado</label><input type="text" id="nm" maxlength="24" placeholder="Ej: Rulo, Clorofila, Doña Hoja">
+  <label class="f" for="dv">Dispositivo vinculado</label><select id="dv"><option>PB-ESP32-01</option><option value="—">Sin dispositivo por ahora</option></select>
+  <h3 style="margin-top:18px">Rangos ideales</h3><p class="tiny muted" style="margin:4px 0">Cargados según la especie. Podés ajustarlos.</p>${rangeInputs(S2)}
+  <label class="row" style="margin-top:14px"><input type="checkbox" id="act" checked style="width:22px;height:22px"> <span>Es la planta que está en la maceta (activa)</span></label>
+  <button class="btn" style="margin-top:18px" type="submit">Guardar planta</button><p class="small" id="err" style="color:#B05A36"></p></form>`;
+  box.querySelector('#x').onclick=closeSheet;
+  box.querySelector('#f').onsubmit=e=>{e.preventDefault();const nm=box.querySelector('#nm').value.trim();if(!nm){box.querySelector('#err').textContent='Ponele un nombre a tu planta.';return}
+    const p={name:nm,sp:S2.id,device:box.querySelector('#dv').value,r:readRanges(box,S2),creada:firebase.database.ServerValue.TIMESTAMP};
+    const k=ref('plantas').push(p).key;logApp(`Planta registrada: ${nm} (${S2.common})`);
+    if(box.querySelector('#act').checked){ref('activa').set(k);S.activa=k;S.plantas[k]=p;syncRangos()}
+    closeSheet();toast(`¡Bienvenida, ${nm}!`);location.hash='#inicio'};
+  box.querySelector('#nm').focus();
+}
+function editSheet(id){
+  const p=S.plantas[id];if(!p)return;
+  const box=sheet(`<div class="row between"><h2>Editar planta</h2><button class="chip" id="x">Cerrar</button></div>
+  <form id="f"><label class="f" for="nm">Nombre</label><input type="text" id="nm" maxlength="24" value="${esc(p.name)}">
+  <h3 style="margin-top:18px">Rangos ideales</h3>${rangeInputs(p.r)}<button class="btn" style="margin-top:18px" type="submit">Guardar cambios</button></form>
+  <div id="del" style="margin-top:12px"><button class="btn ghost" id="delBtn">Eliminar planta</button></div>`);
+  box.querySelector('#x').onclick=closeSheet;
+  box.querySelector('#f').onsubmit=e=>{e.preventDefault();const r=readRanges(box,p.r),nm=box.querySelector('#nm').value.trim()||p.name;ref('plantas/'+id).update({name:nm,r});S.plantas[id]={...p,name:nm,r};if(id===S.activa)syncRangos();logApp(`Planta editada: ${nm}`);closeSheet()};
+  box.querySelector('#delBtn').onclick=()=>{const d=box.querySelector('#del');d.innerHTML=`<p class="small">¿Seguro que querés eliminar a <b>${esc(p.name)}</b>?</p><div class="row"><button class="btn ghost" id="no">Cancelar</button><button class="btn stop" id="yes">Eliminar</button></div>`;
+    d.querySelector('#no').onclick=()=>{closeSheet();editSheet(id)};d.querySelector('#yes').onclick=()=>{ref('plantas/'+id).remove();if(S.activa===id)ref('activa').remove();logApp(`Planta eliminada: ${p.name}`);closeSheet()}};
+}
+
+/* ========= Historial y registro ========= */
+let logFilter='todos';
+function renderHist(){
+  const L=S.eventos.filter(e=>logFilter==='todos'||e.tipo===logFilter).slice(0,80);
+  const W=S.eventos.filter(e=>e.tipo==='riego'&&/finalizado/i.test(e.texto)).slice(0,8);
+  app.innerHTML=`<header class="top"><div><h1>Historial</h1><div class="muted small">Lecturas guardadas cada minuto</div></div></header>
+  ${[['humedad','Humedad de la tierra','%'],['temperatura','Temperatura','°C'],['score','Bienestar','%']].map(([k,t,u])=>`<div class="card"><div class="row between"><h3>${t}</h3><span class="small muted" data-last="${k}"></span></div><div class="fig"><svg data-ch="${k}" data-u="${u}" role="img" aria-label="Gráfico de ${t}"></svg></div></div>`).join('')}
+  <div class="card"><h3>Riegos</h3><ul class="list">${W.length?W.map(w=>`<li><div style="flex:1">${esc(w.texto)}<div class="tiny muted">${fecha(w.ts)} · ${ago(w.ts)}</div></div></li>`).join(''):'<li class="muted small">Todavía no hubo riegos.</li>'}</ul></div>
+  <div class="card"><div class="row between"><h3>Registro de eventos</h3><button class="chip" id="copy">Copiar</button></div>
+  <div class="chips" style="margin:10px 0">${[['todos','Todos'],['riego','Riegos'],['estado','Estado'],['conexion','Conexión'],['ajuste','Ajustes'],['app','App']].map(([k,t])=>`<button class="chip" data-lf="${k}" aria-pressed="${logFilter===k}">${t}</button>`).join('')}</div>
+  <ul class="list log">${L.length?L.map(e=>`<li><time>${fecha(e.ts)}</time><span>${esc(e.texto)}</span></li>`).join(''):'<li class="muted small">Sin eventos en este filtro.</li>'}</ul></div>`;
+  app.querySelectorAll('[data-lf]').forEach(b=>b.onclick=()=>{logFilter=b.dataset.lf;render(true)});
+  document.getElementById('copy').onclick=async()=>{const t=S.eventos.map(e=>`${new Date(e.ts).toLocaleString('es-UY')}\t${e.tipo}\t${e.texto}`).join('\n');try{await navigator.clipboard.writeText(t);toast('Registro copiado')}catch(e){toast('No se pudo copiar en este navegador')}};
+  drawCharts();
+}
+const charts=new ResizeObserver(()=>drawCharts());
+function drawCharts(){
+  const h=S.hist.map(x=>({...x,score:score(x)}));const r=rangos();
+  app.querySelectorAll('svg[data-ch]').forEach(svg=>{
+    if(!svg.dataset.obs){svg.dataset.obs=1;charts.observe(svg)}
+    const k=svg.dataset.ch,u=svg.dataset.u,W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
+    if(h.length<2){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" font-size="14" fill="var(--soft)">Juntando datos… (1 lectura por minuto)</text>`;return}
+    const vals=h.map(x=>x[k]).filter(v=>v!=null);const rg=k==='score'?[80,100]:k==='humedad'?r.soil:r.temp;
+    let lo=Math.min(...vals,rg[0])-3,hi=Math.max(...vals,rg[1])+3;if(k!=='temperatura'){lo=Math.max(0,lo);hi=Math.min(100,hi)}
+    const t0=h[0].ts,t1=h[h.length-1].ts||t0+1;
+    const X=t=>8+(t-t0)/Math.max(1,t1-t0)*(W-16),Y=v=>H-22-(v-lo)/(hi-lo)*(H-34);
+    const col={humedad:'#7DB7D9',temperatura:'#D98C6A',score:'#EFA8A2'}[k];
+    const d=h.filter(x=>x[k]!=null).map((x,i)=>(i?'L':'M')+X(x.ts).toFixed(1)+' '+Y(x[k]).toFixed(1)).join('');
+    const last=vals[vals.length-1];
+    svg.innerHTML=`<rect x="8" y="${Y(rg[1])}" width="${W-16}" height="${Math.max(0,Y(rg[0])-Y(rg[1]))}" fill="#8FB28A" opacity=".16" rx="6"/>
+    <text x="12" y="${Y(rg[1])+14}" font-size="12" fill="var(--soft)">rango ideal</text>
+    <path d="${d}" fill="none" stroke="${col}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="${X(t1)}" cy="${Y(last)}" r="4.5" fill="${col}" stroke="var(--card)" stroke-width="2"/>
+    <text x="8" y="${H-4}" font-size="12" fill="var(--soft)">${hhmm(t0)}</text><text x="${W-8}" y="${H-4}" font-size="12" fill="var(--soft)" text-anchor="end">${hhmm(t1)}</text>`;
+    const l=app.querySelector(`[data-last="${k}"]`);if(l)l.textContent='Ahora '+(k==='temperatura'?last.toFixed(1):Math.round(last))+' '+u;
+  });
+}
+
+/* ========= Ajustes ========= */
+function renderSettings(){
+  const e=S.estado||{},c=S.config,on=online();
+  app.innerHTML=`<header class="top"><div><h1>Ajustes</h1><div class="muted small">Dispositivo, riego y calibración</div></div></header>
+  <div class="card"><div class="row between"><h3>Dispositivo</h3><span class="pill ${on?'on':'off'}"><i></i>${on?'Conectado':'Sin conexión'}</span></div>
+  <ul class="list small" style="margin-top:6px">
+   <li><span class="muted" style="width:120px">Identificador</span><b>${esc(e.dispositivo||'PB-ESP32-01')}</b></li>
+   <li><span class="muted" style="width:120px">Última señal</span><span>${e.ts?ago(e.ts):'nunca'}</span></li>
+   <li><span class="muted" style="width:120px">Red WiFi</span><span>${e.rssi?`Señal ${e.rssi} dBm (${e.rssi>-60?'muy buena':e.rssi>-70?'buena':'débil'}) · IP ${esc(e.ip)}`:'--'}</span></li>
+   <li><span class="muted" style="width:120px">Base de datos</span><span>Firebase Realtime Database ${S.fb?'(conectada)':'(conectando…)'}</span></li></ul></div>
+  <div class="card"><h3>Riego y seguridad</h3>
+   <div class="row between" style="margin-top:10px"><div><b>Riego automático</b><div class="small muted">Riega cuando la tierra está seca</div></div><label class="switch"><input type="checkbox" id="autoSw" ${c.autoRiego?'checked':''} aria-label="Riego automático"><span></span></label></div>
+   <label class="f" for="maxD">Duración máxima de la bomba: <span id="maxV">${c.maxSegundos||30}</span> s</label><input type="range" id="maxD" min="5" max="60" step="5" value="${c.maxSegundos||30}">
+   <label class="f" for="autoD">Duración del riego automático: <span id="autoV">${c.duracionAuto||5}</span> s</label><input type="range" id="autoD" min="2" max="30" value="${c.duracionAuto||5}">
+   <label class="f" for="pausa">Pausa mínima entre riegos automáticos: <span id="pausaV">${Math.round((c.pausaAuto||120)/60)}</span> min</label><input type="range" id="pausa" min="1" max="60" value="${Math.round((c.pausaAuto||120)/60)}">
+   <p class="note">La bomba siempre se apaga sola al cumplir el tiempo, aunque se corte internet.</p></div>
+  <div class="card"><h3>Calibrar sensor de humedad</h3>
+   <p class="small muted" style="margin:6px 0 10px">Lectura actual del sensor: <b>${e.humedadCruda??'--'}</b> (más alto = más seco). Seco: ${c.calibSeco||4095} · Mojado: ${c.calibMojado||1400}</p>
+   <div class="row wrap"><button class="btn ghost sm" id="cSeco" ${on?'':'disabled'}>Guardar como “seco”</button><button class="btn ghost sm" id="cMoj" ${on?'':'disabled'}>Guardar como “mojado”</button></div>
+   <p class="note">1) Con la horquilla en tierra seca, tocá “seco”. 2) Recién regada o en un vaso con agua, tocá “mojado”.</p></div>
+  <div class="card"><h3>Modo demostración</h3><p class="small muted" style="margin:4px 0 10px">Muestra cómo reacciona el personaje durante 30 s, sin cambiar los datos reales. Útil para el video.</p>
+   <div class="chips">${[['sed','Tierra seca'],['agua','Exceso de agua'],['calor','Calor'],['frio','Frío'],['bien','Todo bien']].map(([k,t])=>`<button class="chip" data-sc="${k}">${t}</button>`).join('')}</div></div>
+  <div class="card"><h3>Sobre los sensores</h3><p class="small muted" style="margin:6px 0 0">Plant Buddy mide la humedad de la tierra (sensor resistivo) y la temperatura (DS18B20). La humedad del aire necesitaría un sensor DHT22, que no forma parte de este prototipo.</p></div>`;
+  const q=id=>document.getElementById(id);
+  q('autoSw').onchange=ev=>setConfig({autoRiego:ev.target.checked},`Riego automático ${ev.target.checked?'activado':'desactivado'} desde la app`);
+  const rng=(id,lbl,fn,txt)=>{q(id).oninput=ev=>{q(lbl).textContent=ev.target.value};q(id).onchange=ev=>{setConfig(fn(+ev.target.value),txt(+ev.target.value))}};
+  rng('maxD','maxV',v=>({maxSegundos:v}),v=>`Duración máxima de la bomba: ${v} s`);
+  rng('autoD','autoV',v=>({duracionAuto:v}),v=>`Duración del riego automático: ${v} s`);
+  rng('pausa','pausaV',v=>({pausaAuto:v*60}),v=>`Pausa entre riegos automáticos: ${v} min`);
+  q('cSeco').onclick=()=>{setConfig({calibSeco:e.humedadCruda},`Calibración: seco = ${e.humedadCruda}`);toast('Guardado como seco')};
+  q('cMoj').onclick=()=>{setConfig({calibMojado:e.humedadCruda},`Calibración: mojado = ${e.humedadCruda}`);toast('Guardado como mojado')};
+  app.querySelectorAll('[data-sc]').forEach(b=>b.onclick=()=>{const r=rangos(),k=b.dataset.sc;
+    S.demo={until:Date.now()+30000,soil:k==='sed'?r.soil[0]-15:k==='agua'?Math.min(99,r.soil[1]+20):(r.soil[0]+r.soil[1])/2,temp:k==='calor'?r.temp[1]+5:k==='frio'?r.temp[0]-6:(r.temp[0]+r.temp[1])/2};
+    toast(`Demostración: ${b.textContent}`);location.hash='#inicio';setTimeout(()=>render(true),30200)});
+}
+
+/* ========= Conexión con Firebase ========= */
+function start(){
+  if(!window.firebase){app.innerHTML='<div class="card"><h3>No se pudo cargar Firebase</h3><p class="small muted">Revisá tu conexión a internet y recargá la página.</p></div>';return}
+  firebase.initializeApp(firebaseConfig);
+  db=firebase.database();
+  firebase.auth().signInAnonymously().catch(e=>console.warn('Auth anónima:',e.message));
+  db.ref('.info/connected').on('value',s=>{S.fb=!!s.val();render()});
+  db.ref('.info/serverTimeOffset').on('value',s=>{S.offset=s.val()||0});
+  ref('estado').on('value',s=>{S.estado=s.val();if(S.pendiente&&S.estado?.bomba)S.pendiente=0;render()});
+  ref('ultimoRiego').on('value',s=>{S.ultimo=s.val();render()});
+  ref('control/config').on('value',s=>{S.config=s.val()||{};render()});
+  ref('activa').on('value',s=>{S.activa=s.val();render()});
+  ref('plantas').on('value',s=>{S.plantas=s.val()||{};
+    if(!Object.keys(S.plantas).length){const p=sp('potus');const k=ref('plantas').push({name:'Rulo',sp:'potus',device:'PB-ESP32-01',r:{soil:[...p.soil],temp:[...p.temp]}}).key;ref('activa').set(k)}
+    render()});
+  ref('historial').limitToLast(240).on('value',s=>{const v=s.val()||{};S.hist=Object.values(v).filter(x=>x.ts).sort((a,b)=>a.ts-b.ts);if(view==='historial')drawCharts()});
+  ref('eventos').limitToLast(150).on('value',s=>{const v=s.val()||{};S.eventos=Object.values(v).filter(x=>x.ts).sort((a,b)=>b.ts-a.ts);if(view==='historial')render()});
+  setInterval(()=>{if(view==='inicio'||view==='ajustes')render()},5000);
+  route();
+}
+start();
+
+}
+</script>
+</body>
+</html>
